@@ -1,0 +1,46 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "name": "Bristol Study Boundary (Draft v1)",
+        "description": "West: Portway & Clifton; North: Redland, Bishopston, St Andrew's & lower Horfield; East: Easton & Redfield up to St George Park; South: St Philip's, Totterdown, Victoria Park, Windmill Hill, Bedminster & Southville."
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [-2.6262, 51.4472],
+            [-2.6292, 51.4548],
+            [-2.6334, 51.4648],
+            [-2.6305, 51.4692],
+            [-2.6225, 51.4718],
+            [-2.6135, 51.4748],
+            [-2.6055, 51.4785],
+            [-2.6018, 51.4848],
+            [-2.5935, 51.4892],
+            [-2.5795, 51.4896],
+            [-2.5720, 51.4820],
+            [-2.5650, 51.4735],
+            [-2.5565, 51.4695],
+            [-2.5528, 51.4640],
+            [-2.5498, 51.4614],
+            [-2.5496, 51.4572],
+            [-2.5525, 51.4525],
+            [-2.5578, 51.4480],
+            [-2.5638, 51.4436],
+            [-2.5692, 51.4382],
+            [-2.5778, 51.4352],
+            [-2.5878, 51.4358],
+            [-2.5965, 51.4348],
+            [-2.6075, 51.4332],
+            [-2.6168, 51.4358],
+            [-2.6238, 51.4410],
+            [-2.6262, 51.4472]
+          ]
+        ]
+      }
+    }
+  ]
+}
