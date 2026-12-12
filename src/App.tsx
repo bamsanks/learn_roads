@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Moon, SlidersHorizontal, Sun, X } from 'lucide-react';
 import type {
   AppView,
   Area,
@@ -19,7 +20,12 @@ import {
   saveCard,
   saveSettings,
 } from './store/db';
-import { buildSessionQueue, reviewRoadCard } from './engine/fsrs';
+import {
+  buildSessionQueue,
+  formatNextReview,
+  getMasteryStatus,
+  reviewRoadCard,
+} from './engine/fsrs';
 import {
   distancePointToRoadMeters,
   evaluateLocateAnswer,
@@ -56,6 +62,7 @@ export default function App() {
   const [hydrated, setHydrated] = useState(false);
 
   const [view, setView] = useState<AppView>('quiz');
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [mapTheme, setMapTheme] = useState<'light' | 'dark'>('light');
   const [exploreColorBy, setExploreColorBy] = useState<'tier' | 'mastery'>('tier');
   const [selectedInspectRoad, setSelectedInspectRoad] = useState<Road | null>(null);
@@ -376,9 +383,31 @@ export default function App() {
     return null;
   }, [settings.selectedTiers]);
 
+  const mobileScopeLabel = useMemo(() => {
+    const areaPart =
+      settings.selectedAreas.length === 0
+        ? 'All Bristol'
+        : settings.selectedAreas.length === 1
+        ? areasById.get(settings.selectedAreas[0])?.name ?? '1 area'
+        : `${settings.selectedAreas.length} areas`;
+    const tierPart = `T${settings.selectedTiers.join(',')}`;
+    return `${areaPart} • ${tierPart}`;
+  }, [settings.selectedAreas, settings.selectedTiers, areasById]);
+
+  const handleChangeView = useCallback(
+    (v: AppView) => {
+      setView(v);
+      if (v === 'inspector' && dataset) {
+        setFocusBbox(computeCombinedBbox(dataset.areas));
+        setRecenterSignal((n) => n + 1);
+      }
+    },
+    [dataset]
+  );
+
   if (loadError) {
     return (
-      <div className="flex h-screen w-screen items-center justify-center bg-slate-950 p-6 text-slate-200">
+      <div className="flex h-dvh w-screen items-center justify-center bg-slate-950 p-6 text-slate-200">
         <div className="max-w-md rounded-2xl border border-rose-500/40 bg-slate-900 p-6 text-center">
           <h1 className="text-lg font-bold text-rose-300">Dataset Not Found</h1>
           <p className="mt-2 text-sm text-slate-400">{loadError}</p>
@@ -392,7 +421,7 @@ export default function App() {
 
   if (!dataset || !hydrated) {
     return (
-      <div className="flex h-screen w-screen items-center justify-center bg-slate-950 text-slate-300">
+      <div className="flex h-dvh w-screen items-center justify-center bg-slate-950 text-slate-300">
         <div className="flex items-center gap-3 text-sm font-medium">
           <span className="h-4 w-4 animate-spin rounded-full border-2 border-amber-400 border-t-transparent" />
           Loading Bristol Road Network...
@@ -402,17 +431,11 @@ export default function App() {
   }
 
   return (
-    <div className="relative flex h-screen w-screen overflow-hidden bg-slate-950">
-      {/* Left Desktop Control Sidebar */}
+    <div className="relative flex h-dvh w-screen overflow-hidden bg-slate-950">
+      {/* Left Desktop Sidebar / Mobile Slide-Over Drawer */}
       <Sidebar
         view={view}
-        onChangeView={(v) => {
-          setView(v);
-          if (v === 'inspector') {
-            setFocusBbox(computeCombinedBbox(dataset.areas));
-            setRecenterSignal((n) => n + 1);
-          }
-        }}
+        onChangeView={handleChangeView}
         boundary={dataset.boundary}
         areas={dataset.areas}
         roads={dataset.roads}
@@ -441,6 +464,8 @@ export default function App() {
         onExportProgress={handleExportProgress}
         onImportProgress={handleImportProgress}
         onResetProgress={handleResetProgress}
+        mobileOpen={mobileMenuOpen}
+        onCloseMobile={() => setMobileMenuOpen(false)}
       />
 
       {/* Main Map Viewport */}
@@ -473,47 +498,185 @@ export default function App() {
           recenterSignal={recenterSignal}
         />
 
+        {/* Mobile Floating Top Bar */}
+        <div className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-center justify-between gap-2 px-2.5 pt-[max(0.6rem,env(safe-area-inset-top))] md:hidden">
+          <button
+            onClick={() => setMobileMenuOpen(true)}
+            className="pointer-events-auto inline-flex min-w-0 max-w-[46%] items-center gap-1.5 rounded-xl border border-slate-700/80 bg-slate-950/92 px-3 py-2 text-xs font-semibold text-slate-100 shadow-lg backdrop-blur-xl active:scale-98"
+            aria-label="Open areas and settings"
+          >
+            <SlidersHorizontal className="h-3.5 w-3.5 shrink-0 text-amber-400" />
+            <span className="truncate">{mobileScopeLabel}</span>
+          </button>
+
+          <div className="pointer-events-auto flex items-center gap-1.5">
+            <div className="flex rounded-xl border border-slate-700/80 bg-slate-950/92 p-0.5 text-[11px] font-semibold shadow-lg backdrop-blur-xl">
+              <button
+                onClick={() => handleChangeView('quiz')}
+                className={`rounded-lg px-2.5 py-1.5 transition ${
+                  view === 'quiz' ? 'bg-amber-500 text-slate-950' : 'text-slate-300'
+                }`}
+              >
+                Quiz
+              </button>
+              <button
+                onClick={() => handleChangeView('explore')}
+                className={`rounded-lg px-2.5 py-1.5 transition ${
+                  view === 'explore' ? 'bg-sky-500 text-slate-950' : 'text-slate-300'
+                }`}
+              >
+                Explore
+              </button>
+              <button
+                onClick={() => handleChangeView('inspector')}
+                className={`rounded-lg px-2.5 py-1.5 transition ${
+                  view === 'inspector' ? 'bg-cyan-500 text-slate-950' : 'text-slate-300'
+                }`}
+              >
+                Map
+              </button>
+            </div>
+
+            <button
+              onClick={() => setMapTheme((t) => (t === 'light' ? 'dark' : 'light'))}
+              className="rounded-xl border border-slate-700/80 bg-slate-950/92 p-2 text-slate-200 shadow-lg backdrop-blur-xl"
+              aria-label="Toggle map theme"
+            >
+              {mapTheme === 'light' ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
+            </button>
+          </div>
+        </div>
+
         {/* Top-Right Compact Legend */}
         {(view === 'explore' || view === 'inspector' || settings.showMasteryOverlay) && (
-          <div className="pointer-events-none absolute right-4 top-4 z-10 rounded-xl border border-slate-800/80 bg-slate-950/88 px-3.5 py-2.5 text-[11px] text-slate-200 shadow-lg backdrop-blur-md">
+          <div className="pointer-events-none absolute right-2.5 top-[calc(3.5rem+env(safe-area-inset-top))] z-10 rounded-xl border border-slate-800/80 bg-slate-950/88 px-2.5 py-1.5 text-[10px] text-slate-200 shadow-lg backdrop-blur-md md:right-4 md:top-4 md:px-3.5 md:py-2.5 md:text-[11px]">
             {(view === 'explore' && exploreColorBy === 'mastery') ||
             (view === 'quiz' && settings.showMasteryOverlay) ? (
-              <div className="flex items-center gap-3">
-                <span className="flex items-center gap-1.5">
+              <div className="flex flex-wrap items-center gap-2 md:gap-3">
+                <span className="flex items-center gap-1">
                   <span className="h-2 w-2 rounded-full bg-emerald-400" /> Mastered
                 </span>
-                <span className="flex items-center gap-1.5">
+                <span className="flex items-center gap-1">
                   <span className="h-2 w-2 rounded-full bg-sky-400" /> Review
                 </span>
-                <span className="flex items-center gap-1.5">
+                <span className="flex items-center gap-1">
                   <span className="h-2 w-2 rounded-full bg-amber-400" /> Learning
                 </span>
-                <span className="flex items-center gap-1.5">
+                <span className="flex items-center gap-1">
                   <span className="h-2 w-2 rounded-full bg-slate-500" /> Unseen
                 </span>
               </div>
             ) : (
-              <div className="flex items-center gap-3">
-                <span className="flex items-center gap-1.5">
-                  <span className="h-2 w-2 rounded-full bg-amber-400" /> T1 Arterial
+              <div className="flex flex-wrap items-center gap-2 md:gap-3">
+                <span className="flex items-center gap-1">
+                  <span className="h-2 w-2 rounded-full bg-amber-400" /> T1
+                  <span className="hidden md:inline"> Arterial</span>
                 </span>
-                <span className="flex items-center gap-1.5">
-                  <span className="h-2 w-2 rounded-full bg-sky-400" /> T2 Connector
+                <span className="flex items-center gap-1">
+                  <span className="h-2 w-2 rounded-full bg-sky-400" /> T2
+                  <span className="hidden md:inline"> Connector</span>
                 </span>
-                <span className="flex items-center gap-1.5">
-                  <span className="h-2 w-2 rounded-full bg-violet-400" /> T3 Residential
+                <span className="flex items-center gap-1">
+                  <span className="h-2 w-2 rounded-full bg-violet-400" /> T3
+                  <span className="hidden md:inline"> Residential</span>
                 </span>
-                <span className="flex items-center gap-1.5">
-                  <span className="h-2 w-2 rounded-full bg-slate-400" /> T4 Lane
+                <span className="flex items-center gap-1">
+                  <span className="h-2 w-2 rounded-full bg-slate-400" /> T4
+                  <span className="hidden md:inline"> Lane</span>
                 </span>
               </div>
             )}
           </div>
         )}
 
+        {/* Mobile Floating Tapped-Road Card in Explore / Inspector Mode */}
+        {view !== 'quiz' && selectedInspectRoad && (
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 px-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:hidden">
+            <div className="pointer-events-auto rounded-2xl border border-sky-500/40 bg-slate-950/94 p-3.5 shadow-2xl backdrop-blur-xl">
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="truncate text-base font-bold text-white">
+                    {selectedInspectRoad.name}
+                  </div>
+                  <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-slate-300">
+                    <span>Tier {selectedInspectRoad.tier}</span>
+                    <span>•</span>
+                    <span>{selectedInspectRoad.lengthMeters}m</span>
+                    {selectedInspectRoad.areas[0] && (
+                      <>
+                        <span>•</span>
+                        <span>{areasById.get(selectedInspectRoad.areas[0])?.name}</span>
+                      </>
+                    )}
+                    {selectedInspectRoad.isBridge && (
+                      <span className="rounded bg-cyan-500/20 px-1.5 py-0.5 text-[10px] font-medium text-cyan-300">
+                        Bridge
+                      </span>
+                    )}
+                    {selectedInspectRoad.isPedestrian && (
+                      <span className="rounded bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-medium text-amber-200">
+                        Pedestrian
+                      </span>
+                    )}
+                  </div>
+                </div>
+
+                <div className="flex shrink-0 items-center gap-1.5">
+                  <button
+                    onClick={() => handleQuizSingleRoad(selectedInspectRoad)}
+                    className="rounded-lg bg-amber-500 px-3 py-1.5 text-xs font-bold text-slate-950 active:bg-amber-400"
+                  >
+                    Practice
+                  </button>
+                  <button
+                    onClick={() => setSelectedInspectRoad(null)}
+                    className="rounded-lg border border-slate-800 bg-slate-900 p-1.5 text-slate-400"
+                    aria-label="Dismiss road details"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+              </div>
+
+              {cards[selectedInspectRoad.id] && (
+                <div className="mt-2 text-xs text-slate-300">
+                  Status:{' '}
+                  <span className="font-semibold capitalize text-emerald-300">
+                    {getMasteryStatus(cards[selectedInspectRoad.id])}
+                  </span>{' '}
+                  • Best: {cards[selectedInspectRoad.id].bestScore}% • Review{' '}
+                  {formatNextReview(cards[selectedInspectRoad.id].due)}
+                </div>
+              )}
+
+              {selectedInspectRoad.neighbors.length > 0 && (
+                <div className="mt-2.5 flex flex-wrap gap-1.5 border-t border-slate-800/80 pt-2">
+                  {selectedInspectRoad.neighbors.slice(0, 4).map((nid) => {
+                    const nr = allRoadsById.get(nid);
+                    if (!nr) return null;
+                    return (
+                      <button
+                        key={nid}
+                        onClick={() => {
+                          setSelectedInspectRoad(nr);
+                          setFocusBbox(nr.bbox);
+                          setRecenterSignal((n) => n + 1);
+                        }}
+                        className="rounded-md bg-slate-900 px-2 py-1 text-[11px] text-sky-200"
+                      >
+                        {nr.name}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
         {/* Bottom Floating Quiz HUD */}
         {view === 'quiz' && (
-          <div className="pointer-events-none absolute inset-x-0 bottom-5 z-10 px-6">
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 px-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:bottom-5 md:px-6 md:pb-0">
             <QuizHUD
               mode={settings.mode}
               queue={queue}

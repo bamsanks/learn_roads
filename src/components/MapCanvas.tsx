@@ -480,6 +480,8 @@ export function MapCanvas({
     }
 
     if (!map.getLayer('rm-roads-hit')) {
+      const isCoarsePointer =
+        typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches;
       map.addLayer({
         id: 'rm-roads-hit',
         type: 'line',
@@ -487,7 +489,7 @@ export function MapCanvas({
         layout: { 'line-cap': 'round', 'line-join': 'round' },
         paint: {
           'line-color': '#ffffff',
-          'line-width': 14,
+          'line-width': isCoarsePointer ? 22 : 14,
           'line-opacity': 0,
         },
       });
@@ -644,6 +646,10 @@ export function MapCanvas({
         map.getCanvas().style.cursor = hideTargetRef.current ? 'crosshair' : '';
         return;
       }
+      // Skip hover tooltips on coarse touch screens so they never stick after a tap
+      if (typeof window !== 'undefined' && !window.matchMedia('(pointer: fine)').matches) {
+        return;
+      }
       map.getCanvas().style.cursor = 'pointer';
       const feat = e.features?.[0];
       const id = feat?.properties?.id as string | undefined;
@@ -677,8 +683,14 @@ export function MapCanvas({
       }
     });
 
+    const resizeObserver = new ResizeObserver(() => {
+      map.resize();
+    });
+    resizeObserver.observe(containerRef.current);
+
     mapRef.current = map;
     return () => {
+      resizeObserver.disconnect();
       map.remove();
       mapRef.current = null;
     };
@@ -772,6 +784,30 @@ export function MapCanvas({
     mapTheme,
   ]);
 
+  // Helper to compute safe container-relative padding on both mobile & desktop viewports
+  const getMapPadding = (map: maplibregl.Map, variant: 'quiz' | 'overview') => {
+    const el = map.getContainer();
+    const w = el.clientWidth || window.innerWidth;
+    const h = el.clientHeight || window.innerHeight;
+    const isNarrow = w < 768;
+
+    if (variant === 'quiz') {
+      return {
+        top: isNarrow ? 74 : 56,
+        bottom: isNarrow ? Math.min(275, Math.round(h * 0.44)) : Math.min(235, Math.round(h * 0.34)),
+        left: isNarrow ? 24 : Math.min(64, Math.round(w * 0.08)),
+        right: isNarrow ? 24 : Math.min(64, Math.round(w * 0.08)),
+      };
+    }
+
+    return {
+      top: isNarrow ? 74 : 52,
+      bottom: isNarrow ? Math.min(110, Math.round(h * 0.16)) : 56,
+      left: isNarrow ? 24 : Math.min(64, Math.round(w * 0.08)),
+      right: isNarrow ? 24 : Math.min(64, Math.round(w * 0.08)),
+    };
+  };
+
   // Camera framing on active quiz road or area bbox change
   useEffect(() => {
     const map = mapRef.current;
@@ -791,7 +827,7 @@ export function MapCanvas({
           [cx + spanLng * 0.9, cy + spanLat * 0.9],
         ],
         {
-          padding: { top: 80, bottom: 230, left: 370, right: 60 },
+          padding: getMapPadding(map, 'quiz'),
           duration: 650,
           maxZoom: 16.2,
         }
@@ -806,7 +842,7 @@ export function MapCanvas({
           [focusBbox[2], focusBbox[3]],
         ],
         {
-          padding: { top: 60, bottom: 80, left: 370, right: 60 },
+          padding: getMapPadding(map, 'overview'),
           duration: 650,
           maxZoom: 15.2,
         }
@@ -831,7 +867,7 @@ export function MapCanvas({
         [cx + spanLng, cy + spanLat],
       ],
       {
-        padding: { top: 80, bottom: 230, left: 370, right: 60 },
+        padding: getMapPadding(map, 'quiz'),
         duration: 500,
         maxZoom: 15.0,
       }
@@ -839,13 +875,13 @@ export function MapCanvas({
   }, [mapReady, view, revealState.showHintNeighbor, activeRoad]);
 
   return (
-    <div className="relative h-full w-full">
+    <div className="relative h-full w-full touch-none">
       <div ref={containerRef} className="h-full w-full" />
 
-      {/* Explore / Inspector Hover Tooltip */}
+      {/* Explore / Inspector Hover Tooltip (desktop fine-pointer only) */}
       {hoveredRoad && view !== 'quiz' && (
         <div
-          className="pointer-events-none fixed z-30 rounded-lg border border-slate-700/80 bg-slate-900/95 px-3 py-2 text-xs shadow-xl backdrop-blur-md"
+          className="pointer-events-none absolute z-30 rounded-lg border border-slate-700/80 bg-slate-900/95 px-3 py-2 text-xs shadow-xl backdrop-blur-md"
           style={{ left: hoveredRoad.x + 14, top: hoveredRoad.y + 14 }}
         >
           <div className="font-semibold text-slate-100">{hoveredRoad.road.name}</div>

@@ -83,7 +83,10 @@ export function QuizHUD({
   const inputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
-    if (mode === 'type' && !result && !sessionFinished) {
+    // Auto-focus input on desktop, but avoid popping the virtual keyboard over the map on touch phones
+    const isFinePointer =
+      typeof window !== 'undefined' && window.matchMedia('(pointer: fine)').matches;
+    if (isFinePointer && mode === 'type' && !result && !sessionFinished) {
       inputRef.current?.focus();
     }
   }, [mode, result, sessionFinished, activeRoad?.id]);
@@ -145,39 +148,39 @@ export function QuizHUD({
     const avgScore =
       sessionStats.answered > 0 ? Math.round(sessionStats.totalScore / sessionStats.answered) : 0;
     return (
-      <div className="pointer-events-auto mx-auto w-full max-w-xl rounded-2xl border border-emerald-500/30 bg-slate-950/95 p-6 shadow-2xl backdrop-blur-xl">
+      <div className="pointer-events-auto mx-auto w-full max-w-xl rounded-2xl border border-emerald-500/30 bg-slate-950/95 p-4 shadow-2xl backdrop-blur-xl sm:p-6">
         <div className="flex items-center gap-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-400">
-            <Trophy className="h-6 w-6" />
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-400 sm:h-11 sm:w-11">
+            <Trophy className="h-5 w-5 sm:h-6 sm:w-6" />
           </div>
           <div>
-            <h2 className="text-lg font-bold text-slate-100">Session Complete!</h2>
+            <h2 className="text-base font-bold text-slate-100 sm:text-lg">Session Complete!</h2>
             <p className="text-xs text-slate-400">
               Spaced repetition intervals updated for all {sessionStats.answered} reviews.
             </p>
           </div>
         </div>
 
-        <div className="mt-4 grid grid-cols-4 gap-2.5 text-center">
-          <div className="rounded-xl border border-slate-800 bg-slate-900/80 p-3">
-            <div className="text-xl font-bold text-amber-300">{avgScore}%</div>
+        <div className="mt-4 grid grid-cols-2 gap-2 text-center sm:grid-cols-4 sm:gap-2.5">
+          <div className="rounded-xl border border-slate-800 bg-slate-900/80 p-2.5 sm:p-3">
+            <div className="text-lg font-bold text-amber-300 sm:text-xl">{avgScore}%</div>
             <div className="text-[10px] uppercase tracking-wider text-slate-400">Avg Score</div>
           </div>
-          <div className="rounded-xl border border-slate-800 bg-slate-900/80 p-3">
-            <div className="text-xl font-bold text-emerald-400">{sessionStats.exact}</div>
+          <div className="rounded-xl border border-slate-800 bg-slate-900/80 p-2.5 sm:p-3">
+            <div className="text-lg font-bold text-emerald-400 sm:text-xl">{sessionStats.exact}</div>
             <div className="text-[10px] uppercase tracking-wider text-slate-400">Spot On</div>
           </div>
-          <div className="rounded-xl border border-slate-800 bg-slate-900/80 p-3">
-            <div className="text-xl font-bold text-amber-400">{sessionStats.close}</div>
+          <div className="rounded-xl border border-slate-800 bg-slate-900/80 p-2.5 sm:p-3">
+            <div className="text-lg font-bold text-amber-400 sm:text-xl">{sessionStats.close}</div>
             <div className="text-[10px] uppercase tracking-wider text-slate-400">Close</div>
           </div>
-          <div className="rounded-xl border border-slate-800 bg-slate-900/80 p-3">
-            <div className="text-xl font-bold text-rose-400">{sessionStats.missed}</div>
+          <div className="rounded-xl border border-slate-800 bg-slate-900/80 p-2.5 sm:p-3">
+            <div className="text-lg font-bold text-rose-400 sm:text-xl">{sessionStats.missed}</div>
             <div className="text-[10px] uppercase tracking-wider text-slate-400">Missed</div>
           </div>
         </div>
 
-        <div className="mt-5 flex items-center gap-2.5">
+        <div className="mt-4 flex flex-col gap-2 sm:mt-5 sm:flex-row sm:items-center sm:gap-2.5">
           <button
             onClick={onStartNewSession}
             className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-amber-500 px-4 py-2.5 text-sm font-semibold text-slate-950 transition hover:bg-amber-400"
@@ -188,7 +191,7 @@ export function QuizHUD({
           {canExpandTier && onQuickExpandTier && avgScore >= 75 && (
             <button
               onClick={onQuickExpandTier}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-sky-500/40 bg-sky-500/15 px-3.5 py-2.5 text-xs font-semibold text-sky-200 transition hover:bg-sky-500/25"
+              className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-sky-500/40 bg-sky-500/15 px-3.5 py-2.5 text-xs font-semibold text-sky-200 transition hover:bg-sky-500/25"
             >
               <Sparkles className="h-4 w-4" />
               Step Up Difficulty
@@ -211,42 +214,46 @@ export function QuizHUD({
   return (
     <div className="pointer-events-auto mx-auto w-full max-w-2xl rounded-2xl border border-slate-700/80 bg-slate-950/92 shadow-2xl backdrop-blur-xl">
       {/* Slim Progress Header */}
-      <div className="flex items-center justify-between border-b border-slate-800/80 px-4 py-2.5">
-        <div className="flex items-center gap-2.5">
+      <div className="flex items-center justify-between gap-2 border-b border-slate-800/80 px-3 py-2 sm:px-4 sm:py-2.5">
+        <div className="flex items-center gap-2 sm:gap-2.5">
           <span className="text-xs font-semibold text-slate-300">
-            Road {currentIndex + 1} <span className="text-slate-500">/ {queue.length}</span>
+            {currentIndex + 1} <span className="text-slate-500">/ {queue.length}</span>
           </span>
-          <div className="h-1.5 w-28 overflow-hidden rounded-full bg-slate-800">
+          <div className="h-1.5 w-16 overflow-hidden rounded-full bg-slate-800 sm:w-28">
             <div
               className="h-full rounded-full bg-amber-400 transition-all duration-300"
               style={{ width: `${progressPct}%` }}
             />
           </div>
           {sessionStats.streak >= 2 && (
-            <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[11px] font-semibold text-emerald-300">
-              {sessionStats.streak} streak
+            <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-300 sm:text-[11px]">
+              {sessionStats.streak}🔥
             </span>
           )}
         </div>
 
-        <div className="flex items-center gap-1.5">
-          <span className={`rounded-md border px-2 py-0.5 text-[11px] font-medium ${tierInfo.cls}`}>
-            {tierInfo.label}
+        <div className="flex items-center gap-1 sm:gap-1.5">
+          <span
+            className={`rounded-md border px-1.5 py-0.5 text-[10px] font-medium sm:px-2 sm:text-[11px] ${tierInfo.cls}`}
+          >
+            <span className="sm:hidden">T{activeRoad.tier}</span>
+            <span className="hidden sm:inline">{tierInfo.label}</span>
           </span>
           {activeRoad.isBridge && (
-            <span className="rounded-md border border-cyan-500/30 bg-cyan-500/15 px-2 py-0.5 text-[11px] font-medium text-cyan-300">
+            <span className="rounded-md border border-cyan-500/30 bg-cyan-500/15 px-1.5 py-0.5 text-[10px] font-medium text-cyan-300 sm:px-2 sm:text-[11px]">
               Bridge
             </span>
           )}
           {activeRoad.isPedestrian && (
-            <span className="rounded-md border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[11px] font-medium text-amber-200">
-              Pedestrian
+            <span className="rounded-md border border-amber-500/30 bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-medium text-amber-200 sm:px-2 sm:text-[11px]">
+              Ped
             </span>
           )}
           <button
             onClick={onRecenter}
-            className="ml-1 rounded-md p-1 text-slate-400 hover:bg-slate-800 hover:text-slate-200"
+            className="ml-0.5 rounded-md p-1.5 text-slate-400 hover:bg-slate-800 hover:text-slate-200"
             title="Re-centre map on road"
+            aria-label="Re-centre map on road"
           >
             <Compass className="h-4 w-4" />
           </button>
@@ -254,15 +261,15 @@ export function QuizHUD({
       </div>
 
       {/* Main Prompt & Controls */}
-      <div className="p-4">
+      <div className="p-3 sm:p-4">
         {mode === 'locate' ? (
-          <div className="flex items-center justify-between gap-4">
+          <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
             <div>
               <div className="flex items-center gap-1.5 text-xs font-medium text-slate-400">
                 <Crosshair className="h-3.5 w-3.5 text-amber-400" />
-                Click on the map to locate:
+                Tap on the map to locate:
               </div>
-              <div className="mt-0.5 text-xl font-bold tracking-tight text-white">
+              <div className="mt-0.5 text-lg font-bold tracking-tight text-white sm:text-xl">
                 {activeRoad.name}
                 {activeRoad.ref && (
                   <span className="ml-2 rounded bg-slate-800 px-1.5 py-0.5 text-xs font-semibold text-slate-300">
@@ -283,7 +290,7 @@ export function QuizHUD({
                 {hintLevel < 1 && firstNeighborName && (
                   <button
                     onClick={onRequestHint}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-medium text-slate-200 hover:bg-slate-800"
+                    className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-medium text-slate-200 hover:bg-slate-800 sm:flex-initial"
                   >
                     <Lightbulb className="h-3.5 w-3.5 text-amber-400" />
                     Hint
@@ -291,7 +298,7 @@ export function QuizHUD({
                 )}
                 <button
                   onClick={onGiveUp}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-800 bg-slate-900/60 px-3 py-2 text-xs font-medium text-slate-400 hover:text-slate-200"
+                  className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-slate-800 bg-slate-900/60 px-3 py-2 text-xs font-medium text-slate-400 hover:text-slate-200 sm:flex-initial"
                 >
                   Reveal
                 </button>
@@ -300,12 +307,11 @@ export function QuizHUD({
           </div>
         ) : (
           <div>
-            <div className="mb-2.5 flex items-center justify-between">
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2 sm:mb-2.5">
               <div className="text-xs text-slate-400">
-                Name the highlighted road in{' '}
-                <span className="font-semibold text-slate-200">{primaryAreaName}</span>
+                Road in <span className="font-semibold text-slate-200">{primaryAreaName}</span>
                 {activeRoad.ref && (
-                  <span className="ml-2 rounded bg-slate-800 px-1.5 py-0.5 text-[11px] font-semibold text-amber-200">
+                  <span className="ml-1.5 rounded bg-slate-800 px-1.5 py-0.5 text-[11px] font-semibold text-amber-200">
                     {activeRoad.ref}
                   </span>
                 )}
@@ -316,14 +322,14 @@ export function QuizHUD({
                   <button
                     onClick={onRequestHint}
                     disabled={hintLevel >= 2}
-                    className="inline-flex items-center gap-1 rounded-md border border-slate-700 bg-slate-900 px-2.5 py-1 text-[11px] font-medium text-slate-200 transition hover:bg-slate-800 disabled:opacity-40"
+                    className="inline-flex items-center gap-1 rounded-md border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-[11px] font-medium text-slate-200 transition hover:bg-slate-800 disabled:opacity-40 sm:py-1"
                   >
                     <Lightbulb className="h-3 w-3 text-amber-400" />
-                    {hintLevel === 0 ? 'Hint (Junction)' : hintLevel === 1 ? 'Hint (Letters)' : 'All Hints Shown'}
+                    {hintLevel === 0 ? 'Hint' : hintLevel === 1 ? 'Letters' : 'Shown'}
                   </button>
                   <button
                     onClick={onGiveUp}
-                    className="inline-flex items-center gap-1 rounded-md border border-slate-800 px-2.5 py-1 text-[11px] font-medium text-slate-400 hover:bg-slate-800 hover:text-slate-200"
+                    className="inline-flex items-center gap-1 rounded-md border border-slate-800 px-2.5 py-1.5 text-[11px] font-medium text-slate-400 hover:bg-slate-800 hover:text-slate-200 sm:py-1"
                   >
                     <HelpCircle className="h-3 w-3" />
                     Reveal
@@ -334,7 +340,7 @@ export function QuizHUD({
 
             {/* Active Hints Strip */}
             {!result && hintLevel > 0 && (
-              <div className="mb-2.5 flex flex-wrap items-center gap-2 rounded-lg border border-sky-500/25 bg-sky-950/40 px-3 py-1.5 text-xs">
+              <div className="mb-2 flex flex-wrap items-center gap-2 rounded-lg border border-sky-500/25 bg-sky-950/40 px-3 py-1.5 text-xs sm:mb-2.5">
                 {hintLevel >= 1 && (
                   <span className="text-sky-200">
                     {firstNeighborName
@@ -362,16 +368,18 @@ export function QuizHUD({
                 <input
                   ref={inputRef}
                   type="text"
+                  enterKeyHint="go"
                   value={typedInput}
                   onChange={(e) => onChangeTypedInput(e.target.value)}
-                  placeholder="Type road name (e.g. Whiteladies Road or Whiteladies)..."
+                  placeholder="Type road name..."
                   autoComplete="off"
+                  autoCorrect="off"
                   spellCheck={false}
-                  className="flex-1 rounded-xl border border-slate-700 bg-slate-900/90 px-4 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-amber-400 focus:outline-none focus:ring-2 focus:ring-amber-400/20"
+                  className="min-w-0 flex-1 rounded-xl border border-slate-700 bg-slate-900/90 px-3.5 py-2.5 text-base text-white placeholder:text-slate-500 focus:border-amber-400 focus:outline-none focus:ring-2 focus:ring-amber-400/20 sm:px-4 sm:text-sm"
                 />
                 <button
                   type="submit"
-                  className="rounded-xl bg-amber-500 px-5 py-2.5 text-sm font-semibold text-slate-950 transition hover:bg-amber-400"
+                  className="shrink-0 rounded-xl bg-amber-500 px-4 py-2.5 text-sm font-semibold text-slate-950 transition hover:bg-amber-400 sm:px-5"
                 >
                   Check
                 </button>
@@ -380,7 +388,7 @@ export function QuizHUD({
 
             {/* Mode: Multiple Choice */}
             {mode === 'choice' && (
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2 sm:gap-2">
                 {choiceOptions.map((opt, idx) => {
                   const isTarget = opt.id === activeRoad.id;
                   const isPicked = opt.id === selectedChoiceId;
@@ -401,9 +409,9 @@ export function QuizHUD({
                       key={opt.id}
                       disabled={Boolean(result)}
                       onClick={() => onSelectChoice(opt)}
-                      className={`flex items-center gap-2.5 rounded-xl border px-3.5 py-2.5 text-left text-sm font-medium transition ${btnCls}`}
+                      className={`flex min-h-[44px] items-center gap-2.5 rounded-xl border px-3 py-2 text-left text-sm font-medium transition sm:px-3.5 sm:py-2.5 ${btnCls}`}
                     >
-                      <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded bg-slate-800 text-[11px] font-bold text-slate-400">
+                      <span className="hidden h-5 w-5 shrink-0 items-center justify-center rounded bg-slate-800 text-[11px] font-bold text-slate-400 sm:flex">
                         {idx + 1}
                       </span>
                       <span className="truncate">{opt.name}</span>
@@ -418,7 +426,7 @@ export function QuizHUD({
         {/* Result Feedback Banner */}
         {result && (
           <div
-            className={`mt-3 flex items-center justify-between gap-4 rounded-xl border px-4 py-3 ${
+            className={`mt-2.5 flex flex-col gap-2.5 rounded-xl border px-3.5 py-2.5 sm:mt-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4 sm:px-4 sm:py-3 ${
               result.grade === 'exact'
                 ? 'border-emerald-500/40 bg-emerald-500/12'
                 : result.grade === 'close' || result.grade === 'partial'
@@ -429,7 +437,7 @@ export function QuizHUD({
             <div className="min-w-0">
               <div className="flex items-center gap-2">
                 <span
-                  className={`rounded-md px-2 py-0.5 text-xs font-bold ${
+                  className={`shrink-0 rounded-md px-2 py-0.5 text-xs font-bold ${
                     result.grade === 'exact'
                       ? 'bg-emerald-500/25 text-emerald-200'
                       : result.grade === 'close' || result.grade === 'partial'
@@ -443,11 +451,11 @@ export function QuizHUD({
                   {result.feedback}
                 </span>
               </div>
-              <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-300">
+              <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-slate-300">
                 <span className="font-medium text-slate-100">{activeRoad.name}</span>
                 {updatedCard && (
                   <span className="text-slate-400">
-                    • Next review {formatNextReview(updatedCard.due)}
+                    • Review {formatNextReview(updatedCard.due)}
                   </span>
                 )}
                 {activeRoad.neighbors.length > 0 && (
@@ -465,7 +473,7 @@ export function QuizHUD({
 
             <button
               onClick={onNext}
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-slate-100 px-4 py-2 text-xs font-bold text-slate-950 transition hover:bg-white"
+              className="inline-flex w-full shrink-0 items-center justify-center gap-1.5 rounded-xl bg-slate-100 px-4 py-2.5 text-xs font-bold text-slate-950 transition hover:bg-white sm:w-auto sm:py-2"
             >
               Next
               <ArrowRight className="h-3.5 w-3.5" />

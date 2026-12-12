@@ -12,6 +12,7 @@ import {
   Search,
   Sun,
   Upload,
+  X,
 } from 'lucide-react';
 import type {
   AppView,
@@ -53,6 +54,8 @@ interface SidebarProps {
   onExportProgress: () => void;
   onImportProgress: (file: File) => void;
   onResetProgress: () => void;
+  mobileOpen?: boolean;
+  onCloseMobile?: () => void;
 }
 
 const REGIONS: RegionName[] = ['West', 'Central', 'North', 'East', 'South'];
@@ -95,6 +98,8 @@ export function Sidebar({
   onExportProgress,
   onImportProgress,
   onResetProgress,
+  mobileOpen = false,
+  onCloseMobile,
 }: SidebarProps) {
   const [searchText, setSearchText] = useState('');
   const [confirmReset, setConfirmReset] = useState(false);
@@ -176,30 +181,55 @@ export function Sidebar({
   }, [areas]);
 
   return (
-    <aside className="z-20 flex h-full w-[348px] shrink-0 flex-col border-r border-slate-800/90 bg-slate-950/94 backdrop-blur-xl">
-      {/* Header */}
-      <div className="border-b border-slate-800/80 px-4 py-3.5">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-500/15 text-amber-400">
-              <Compass className="h-5 w-5" />
+    <>
+      {/* Mobile Drawer Backdrop */}
+      {mobileOpen && (
+        <div
+          onClick={onCloseMobile}
+          className="fixed inset-0 z-30 bg-slate-950/65 backdrop-blur-xs md:hidden"
+        />
+      )}
+
+      <aside
+        className={`fixed inset-y-0 left-0 z-40 flex h-full w-[min(88vw,348px)] shrink-0 flex-col border-r border-slate-800/90 bg-slate-950/96 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] backdrop-blur-xl transition-transform duration-200 ease-out md:static md:z-20 md:w-[348px] md:translate-x-0 md:pt-0 md:pb-0 ${
+          mobileOpen ? 'translate-x-0 shadow-2xl' : '-translate-x-full'
+        }`}
+      >
+        {/* Header */}
+        <div className="border-b border-slate-800/80 px-4 py-3.5">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2.5">
+              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-500/15 text-amber-400">
+                <Compass className="h-5 w-5" />
+              </div>
+              <div>
+                <h1 className="text-sm font-bold tracking-tight text-white">
+                  Bristol Road Knowledge
+                </h1>
+                <p className="text-[11px] text-slate-400">{roads.length} streets mapped</p>
+              </div>
             </div>
-            <div>
-              <h1 className="text-sm font-bold tracking-tight text-white">
-                Bristol Road Knowledge
-              </h1>
-              <p className="text-[11px] text-slate-400">{roads.length} streets mapped</p>
+
+            <div className="flex items-center gap-1.5">
+              <button
+                onClick={onToggleMapTheme}
+                className="rounded-lg border border-slate-800 bg-slate-900 p-2 text-slate-300 transition hover:bg-slate-800 hover:text-white"
+                title={`Switch to ${mapTheme === 'light' ? 'dark' : 'light'} basemap`}
+              >
+                {mapTheme === 'light' ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
+              </button>
+              {onCloseMobile && (
+                <button
+                  onClick={onCloseMobile}
+                  className="rounded-lg border border-slate-800 bg-slate-900 p-2 text-slate-300 transition hover:bg-slate-800 hover:text-white md:hidden"
+                  title="Close menu"
+                  aria-label="Close menu"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              )}
             </div>
           </div>
-
-          <button
-            onClick={onToggleMapTheme}
-            className="rounded-lg border border-slate-800 bg-slate-900 p-2 text-slate-300 transition hover:bg-slate-800 hover:text-white"
-            title={`Switch to ${mapTheme === 'light' ? 'dark' : 'light'} basemap`}
-          >
-            {mapTheme === 'light' ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
-          </button>
-        </div>
 
         {/* Navigation Tabs */}
         <div className="mt-3 grid grid-cols-3 gap-1 rounded-xl bg-slate-900 p-1">
@@ -248,7 +278,10 @@ export function Sidebar({
             roads={roads}
             customBoundary={customBoundary}
             onSetCustomBoundary={onSetCustomBoundary}
-            onFocusArea={onFocusArea}
+            onFocusArea={(area) => {
+              onFocusArea(area);
+              onCloseMobile?.();
+            }}
           />
         ) : (
           <div className="space-y-4">
@@ -286,9 +319,12 @@ export function Sidebar({
 
               {view === 'quiz' && (
                 <button
-                  onClick={onStartSession}
+                  onClick={() => {
+                    onStartSession();
+                    onCloseMobile?.();
+                  }}
                   disabled={poolStats.total === 0}
-                  className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-lg bg-amber-500 px-3 py-2 text-xs font-bold text-slate-950 transition hover:bg-amber-400 disabled:opacity-40"
+                  className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-lg bg-amber-500 px-3 py-2.5 text-xs font-bold text-slate-950 transition hover:bg-amber-400 disabled:opacity-40"
                 >
                   <Play className="h-3.5 w-3.5 fill-current" />
                   New Session ({Math.min(settings.sessionSize, poolStats.total)} roads)
@@ -365,7 +401,10 @@ export function Sidebar({
                         </div>
                       </div>
                       <button
-                        onClick={() => onQuizSingleRoad(selectedInspectRoad)}
+                        onClick={() => {
+                          onQuizSingleRoad(selectedInspectRoad);
+                          onCloseMobile?.();
+                        }}
                         className="shrink-0 rounded-md bg-amber-500 px-2.5 py-1 text-[11px] font-bold text-slate-950 hover:bg-amber-400"
                       >
                         Practice
@@ -589,8 +628,11 @@ export function Sidebar({
                     return (
                       <button
                         key={r.id}
-                        onClick={() => onSelectInspectRoad(r)}
-                        className={`flex w-full items-center justify-between rounded-md px-2 py-1.5 text-left text-xs transition ${
+                        onClick={() => {
+                          onSelectInspectRoad(r);
+                          onCloseMobile?.();
+                        }}
+                        className={`flex w-full items-center justify-between rounded-md px-2 py-2 text-left text-xs transition ${
                           selectedInspectRoad?.id === r.id
                             ? 'bg-sky-500/20 text-white'
                             : 'text-slate-300 hover:bg-slate-800/70'
@@ -669,5 +711,6 @@ export function Sidebar({
         )}
       </div>
     </aside>
+    </>
   );
 }
